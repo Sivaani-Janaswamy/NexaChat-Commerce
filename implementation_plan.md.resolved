@@ -1,0 +1,107 @@
+# NexaChat: Smart E-commerce Messaging
+
+This document outlines the architecture, database design, technology stack, and a 3-day implementation plan for building NexaChat, a smart business messaging platform that combats message fatigue, handles cart abandonments intelligently, and automates personalized customer support.
+
+## Problem Statement & Goals
+- **High message fatigue:** Move from generic blasts to hyper-personalized, context-aware messages.
+- **Missed sales:** Intelligently recover abandoned carts with tailored incentives.
+- **Inefficient support:** Automate customer queries using AI.
+- **Lack of personalization:** Use LLMs to draft messages matching user preferences and past behavior.
+
+## Technology Stack (Optimized for Hackathon Speed)
+- **Frontend & Backend (Fullstack):** Next.js 14+ (App Router, Server Actions) - Enables rapid development without setting up separate repositories.
+- **Styling:** Tailwind CSS + shadcn/ui (for fast, beautiful, and accessible UI components).
+- **Database:** PostgreSQL (hosted on Supabase or Neon for instant setup) with **Prisma ORM** for type-safe database access.
+- **AI/LLM:** Google Gemini API (for generating personalized text and acting as an intelligent support agent).
+- **State Management:** Zustand (lightweight and boilerplate-free).
+
+## Architecture
+```mermaid
+graph TD
+    A[E-commerce Store UI / Mock Simulator] -->|Events: Add to Cart, Purchase| B[Next.js API Routes]
+    B --> C{Event Router}
+    
+    C -->|Abandoned Cart| D[Campaign Engine]
+    C -->|Incoming User Message| E[Support Agent]
+    
+    D --> F[Gemini API: Personalization]
+    F --> G[Message Dispatcher]
+    
+    E --> H[Gemini API: RAG / Intent matching]
+    H --> G
+    
+    G --> I[Mock WhatsApp/SMS UI]
+    G --> J[(PostgreSQL DB)]
+```
+
+## Database Design (Schema Definition)
+
+We will use Prisma to manage these schema models:
+
+1. **User / Customer**
+   - `id` (UUID)
+   - `name` (String)
+   - `phone` (String, unique)
+   - `preferences` (JSON - e.g., preferred categories, past interactions)
+   - `messageCount` (Int - for fatigue management)
+
+2. **Product**
+   - `id` (UUID)
+   - `name` (String)
+   - `description` (String)
+   - `price` (Float)
+   - `category` (String)
+
+3. **Cart / Order**
+   - `id` (UUID)
+   - `customerId` (UUID, relation)
+   - `status` (Enum: ACTIVE, ABANDONED, COMPLETED)
+   - `items` (JSON - array of product references)
+   - `updatedAt` (DateTime)
+
+4. **MessageLog**
+   - `id` (UUID)
+   - `customerId` (UUID, relation)
+   - `direction` (Enum: INBOUND, OUTBOUND)
+   - `channel` (Enum: WHATSAPP, SMS)
+   - `content` (String)
+   - `intent` (String - AI classified intent)
+   - `createdAt` (DateTime)
+
+## Setup & Implementation Plan
+
+### Day 1: The Core MVP (Foundation & Abandoned Cart Recovery)
+**Goal:** Build the essential infrastructure and demonstrate the most critical use case: intelligent cart recovery.
+- [ ] **Scaffolding:** Initialize Next.js project with Tailwind and Prisma. Set up PostgreSQL database.
+- [ ] **Database Seeding:** Populate mock products and mock customer profiles.
+- [ ] **Dual UI Layout:** Create a split-screen interface:
+  - *Left Side:* The E-commerce Admin / Mock Store (to trigger events like "User added shoes to cart and left").
+  - *Right Side:* The "Customer's Phone" (mock WhatsApp UI to show incoming messages).
+- [ ] **Smart Cart Recovery:** Build an API endpoint that takes a customer ID and cart details, calls the Gemini API to craft a *personalized* recovery message, and pushes it to the mock WhatsApp UI.
+
+### Day 2: Advanced Features (Two-way Chat & Anti-Fatigue)
+**Goal:** Implement conversational commerce and protect users from spam.
+- [ ] **Two-Way Support Chatbot:** Allow the user to type back in the mock WhatsApp UI (e.g., "Can I get a discount?").
+- [ ] **AI Support Routing:** Use Gemini to process the incoming message, determine intent (Support, Haggling, FAQ), and respond accordingly with state awareness.
+- [ ] **Fatigue Limiter:** Implement logic before sending *any* outbound message to check `MessageLog`. If a user received > X messages this week, suppress promotional messages but allow transactional ones.
+- [ ] **Dynamic Promotions:** Based on user preferences stored in DB, generate personalized product recommendations instead of generic blasts.
+
+### Day 3: Polish, Analytics, & Presentation
+**Goal:** Get it ready for the pitch.
+- [ ] **Analytics Dashboard:** Build a simple dashboard showing "Messages Sent", "Carts Recovered", and "Messages Blocked (Fatigue saved)".
+- [ ] **UI Polish:** Add micro-animations (Framer Motion) to make the chat UI feel real (typing indicators, smooth scrolling).
+- [ ] **Deployment:** Deploy to Vercel and final end-to-end testing.
+
+## User Review Required
+
+> [!IMPORTANT]
+> Please review the technology stack.
+> - Are you comfortable with **Next.js + Prisma + PostgreSQL** for this MVP?
+> - Should we include actual SMS/WhatsApp integration (via Twilio) for the hackathon, or is the **Mock Simulator UI** sufficient to prove the concept?
+
+> [!TIP]
+> Staying with a **Mock Simulator UI** on a split screen visually demonstrates the value *better and faster* during a hackathon pitch, as judges can see both the trigger and the result instantly without checking their own phones.
+
+## Verification Plan
+1. **Automated/Manual API Testing:** Route test events to ensure Gemini API responds reliably within latency limits.
+2. **End-to-End Visual Verification:** Run the development server and act as a user: Add items to cart -> trigger abandon event -> see personalized message appear in simulated phone UI -> reply to message -> get an AI response.

@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String            @id @default(uuid())
+  name            String
+  phone           String            @unique
+  email           String?           @unique
+  preferences     Json?             
+  messageCount    Int               @default(0)
+  carts           Cart[]
+  messageLogs     MessageLog[]
+  gamification    GamificationState?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  price       Float
+  category    String
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum CartStatus {
+  ACTIVE
+  ABANDONED
+  COMPLETED
+}
+
+model Cart {
+  id          String     @id @default(uuid())
+  customerId  String
+  customer    User       @relation(fields: [customerId], references: [id])
+  status      CartStatus @default(ACTIVE)
+  items       Json       // Store product IDs and quantities
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+enum Direction {
+  INBOUND
+  OUTBOUND
+}
+
+enum Channel {
+  WHATSAPP
+  SMS
+  INSTAGRAM
+  EMAIL
+}
+
+model MessageLog {
+  id          String    @id @default(uuid())
+  customerId  String
+  customer    User      @relation(fields: [customerId], references: [id])
+  direction   Direction
+  channel     Channel
+  content     String
+  intent      String?
+  createdAt   DateTime  @default(now())
+}
+
+model GamificationState {
+  id          String   @id @default(uuid())
+  customerId  String   @unique
+  customer    User     @relation(fields: [customerId], references: [id])
+  points      Int      @default(0)
+  activeQuest String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
