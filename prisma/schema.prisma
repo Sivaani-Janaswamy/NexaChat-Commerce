@@ -1,24 +1,42 @@
+enum CartStatus {
+  ACTIVE
+  ABANDONED
+  COMPLETED
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum MessageChannel {
+  WHATSAPP
+  SMS
+  INSTAGRAM
+  EMAIL
+}
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
 model User {
-  id              String            @id @default(uuid())
-  name            String
-  phone           String            @unique
-  email           String?           @unique
-  preferences     Json?             
-  messageCount    Int               @default(0)
-  carts           Cart[]
-  messageLogs     MessageLog[]
-  gamification    GamificationState?
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  id           String              @id @default(uuid())
+  name         String
+  phone        String              @unique
+  email        String?             @unique
+  preferences  Json?             
+  persona      String?
+  messageCount Int                 @default(0)
+  carts        Cart[]
+  messageLogs  MessageLog[]
+  gamification GamificationState?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
 }
 
 model Product {
@@ -28,14 +46,9 @@ model Product {
   price       Float
   category    String
   imageUrl    String?
+  reviewCount Int      @default(500)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-}
-
-enum CartStatus {
-  ACTIVE
-  ABANDONED
-  COMPLETED
 }
 
 model Cart {
@@ -43,32 +56,29 @@ model Cart {
   customerId  String
   customer    User       @relation(fields: [customerId], references: [id])
   status      CartStatus @default(ACTIVE)
-  items       Json       // Store product IDs and quantities
+  items       CartItem[]
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 }
 
-enum Direction {
-  INBOUND
-  OUTBOUND
-}
-
-enum Channel {
-  WHATSAPP
-  SMS
-  INSTAGRAM
-  EMAIL
+model CartItem {
+  id        String   @id @default(uuid())
+  cartId    String
+  cart      Cart     @relation(fields: [cartId], references: [id])
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int      @default(1)
 }
 
 model MessageLog {
-  id          String    @id @default(uuid())
+  id          String           @id @default(uuid())
   customerId  String
-  customer    User      @relation(fields: [customerId], references: [id])
-  direction   Direction
-  channel     Channel
+  customer    User             @relation(fields: [customerId], references: [id])
+  direction   MessageDirection
+  channel     MessageChannel
   content     String
   intent      String?
-  createdAt   DateTime  @default(now())
+  createdAt   DateTime         @default(now())
 }
 
 model GamificationState {
